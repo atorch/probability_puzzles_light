@@ -35,7 +35,7 @@ The goal of this repo is to bring the same puzzles to the Light Phone, with a bl
 
 ## Status
 
-This is a work in progress: the puzzles are playable, but without their pictures. The plan:
+This is a work in progress: the puzzles are playable, with the pictures they need. The plan:
 
 - [x] Bring the puzzles, hints, answers and translations over from probability_puzzles:
   see [Puzzles and translations](#puzzles-and-translations)
@@ -45,7 +45,8 @@ This is a work in progress: the puzzles are playable, but without their pictures
 - [x] Replace [mXparser](https://github.com/mariuszgromada/MathParser.org-mXparser),
   which isn't on the SDK's dependency allowlist, with a small answer evaluator that is tested against every answer:
   see [`AnswerExpression.kt`](tool/src/main/kotlin/atorch/statspuzzles/AnswerExpression.kt)
-- [ ] Redraw the puzzle images as monochrome line art, or drop the ones a puzzle doesn't need
+- [x] Redraw the puzzle images as monochrome line art, or drop the ones a puzzle doesn't need:
+  see [`Illustration.kt`](tool/src/main/kotlin/atorch/statspuzzles/Illustration.kt)
 - [ ] Submit the tool to Light's Tool Library
 
 ## How this repo is organized
@@ -73,6 +74,8 @@ It works like the Android app, with Light's UI components in place of Android's:
 - A level opens at its first unsolved puzzle, and you swipe between puzzles.
   Tap the answer to type it, with the phone's keyboard, and submit it to check it.
 - The hint button at the bottom opens the puzzle's hint.
+- Puzzles that need a picture, like a chart or a diagram, show it redrawn as line art in Light's colors.
+  The Android app's other pictures, like clip art, are left out.
 - Solved puzzles are saved in the tool's DataStore, under the same keys as the Android app's.
 
 The code is in [`tool/src/main/kotlin/atorch/statspuzzles`](tool/src/main/kotlin/atorch/statspuzzles),
@@ -90,6 +93,10 @@ They're copied from probability_puzzles, so make any changes to them there, then
 git -C ../probability_puzzles fetch  # expects a clone of probability_puzzles next to this repo
 python3 tool/scripts/import_puzzles.py
 ```
+
+The one exception is [`illustrations.xml`](tool/src/main/res/values/illustrations.xml):
+the few words in the drawings, like "red" under the dice, which the Android app has in its images instead.
+Those are edited here.
 
 The tool shows the puzzles in the phone's language, falling back to English, as an Android app does.
 At launch, though, LightOS was only available in English, so for now the translations may only show up in the
