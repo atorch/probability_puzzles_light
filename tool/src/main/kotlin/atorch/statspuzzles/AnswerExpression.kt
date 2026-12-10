@@ -75,8 +75,13 @@ private fun choose(nValue: Double, kValue: Double): Double {
     if (k > n) return 0.0
     var result = 1.0
     // After step i, result is C(n, i), and for i <= n/2 that's at least 2^i: so this either
-    // finishes or overflows within about 1000 steps.
-    for (i in 1..min(k, n - k)) result = finite(result * (n - i + 1) / i)
+    // finishes or overflows within about 1000 steps. Multiplying before dividing keeps whole
+    // numbers exact, but near the top of a Double's range the product can overflow when C(n, i)
+    // doesn't, as in C(1029, 514): then it divides first.
+    for (i in 1..min(k, n - k)) {
+        val product = result * (n - i + 1)
+        result = finite(if (product.isFinite()) product / i else result / i * (n - i + 1))
+    }
     return result
 }
 

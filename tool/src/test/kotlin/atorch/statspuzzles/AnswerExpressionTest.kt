@@ -77,12 +77,17 @@ class AnswerExpressionTest {
         assertValue(2598960.0, "C(52,5)")
         assertValue(1.0089134454556417e29, "C(100,50)")
         assertValue(1000.0, "C(1000,999)")
+        // Near the top of a Double's range, where mXparser gives NaN: C(1029,514) is the biggest
+        // C(n, n/2) that fits.
+        assertValue(1.429820686498904e308, "C(1029,514)")
+        assertValue(4.481254552098971e306, "C(1024,512)")
         assertValue(sqrt(0.19), "sqrt(0.19)")
         assertValue(1 / E, "exp(-1)")
         assertInvalid("C(5)")
         assertInvalid("C(5,3,1)")
         assertInvalid("C(5,-1)")
-        assertInvalid("C(2000,1000)") // Too big for a Double
+        assertInvalid("C(1030,515)") // Too big for a Double
+        assertInvalid("C(2000,1000)")
         assertInvalid("C(1e300,2)")
         assertInvalid("(1e300)!")
         assertInvalid("sqrt(-1)")
