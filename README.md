@@ -113,6 +113,11 @@ The APK ends up in `tool/build/outputs/apk/debug/`.
 To run it, see Light's docs on the [LightOS emulator](docs/system_app)
 and on [installing tools on a Light Phone](docs/sideloading).
 
+`./gradlew :tool:assembleRelease` builds what Light's build server builds, minified with R8,
+in `tool/build/outputs/apk/release/`. It's about a third the size of the debug APK, so it's quicker to upload to a phone.
+Both are signed with the SDK's development key: before sideloading either one,
+upload its fingerprint, [`light_debug_signing_key.txt`](docs/sideloading/light_debug_signing_key.txt), as a developer key.
+
 To run the tests:
 
 ```bash
