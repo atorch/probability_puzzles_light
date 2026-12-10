@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="illustration_number_of_girls">عدد البنات</string>
+    <string name="illustration_red">أحمر</string>
+    <string name="illustration_green">أخضر</string>
+    <string name="illustration_blue">أزرق</string>
+    <string name="illustration_host">المضيفة</string>
+    <string name="illustration_you">أنت</string>
+</resources>

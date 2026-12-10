@@ -9,13 +9,14 @@ next to it:
 
 This reads app/src/main/res/values*/strings.xml from probability_puzzles at origin/master
 (or --ref), and writes two files per language here:
-- tool/src/main/res/values*/puzzles.xml: the puzzles, hints, answers and level names
+- tool/src/main/res/values*/puzzles.xml: the puzzles, hints, answers and level names, and the
+  names of the pictures the app shows under some puzzles
 - tool/src/main/res/values*/messages.xml: the UI's messages, like "Puzzle %d" and the
   congratulations, leaving out the ones about Gemini, rating the app and sharing
 
 It copies each resource's XML as it is, so the text, its escapes (\\') and its entities
-(&#8212;) don't change. Answers are only copied from values/, marked translatable="false":
-the translations have the same answers, which this checks.
+(&#8212;) don't change. Answers and picture names are only copied from values/, marked
+translatable="false": the translations have the same ones, which this checks.
 """
 
 import argparse
@@ -37,8 +38,12 @@ PUZZLES = [
     *[f"hints_{level}" for level in LEVELS],
 ]
 
-# The same in every language, so only copied from values/.
-ANSWERS = [f"answers_{level}" for level in LEVELS]
+# The same in every language, so only copied from values/. images_* name the PNG shown under each
+# puzzle, or are empty: the tool redraws some of them (see Illustration.kt).
+UNTRANSLATED = [
+    *[f"answers_{level}" for level in LEVELS],
+    *[f"images_{level}" for level in LEVELS],
+]
 
 # Also text, copied for every language.
 MESSAGES = [
@@ -87,11 +92,12 @@ def extract(xml, name, where):
     return matches[0]
 
 
-ITEM = re.compile(r"\n?[ \t]*<item>(.*?)</item>", re.DOTALL)
+# An empty item can also be <item />, as in values-de/.
+ITEM = re.compile(r"\n?[ \t]*<item(?:\s*/>|>(.*?)</item>)", re.DOTALL)
 
 
 def items(block):
-    return [match.group(1).strip() for match in ITEM.finditer(block)]
+    return [(match.group(1) or "").strip() for match in ITEM.finditer(block)]
 
 
 def leave_out(block, name, where, expected_count, check_text):
@@ -145,7 +151,7 @@ def main():
         return path, git(args.source, "show", f"{args.ref}:{path}")
 
     default_path, default_xml = read("values")
-    default_answers = {name: extract(default_xml, name, default_path) for name in ANSWERS}
+    untranslated = {name: extract(default_xml, name, default_path) for name in UNTRANSLATED}
     default_counts = {
         name: len(items(extract(default_xml, name, default_path))) for name in LEFT_OUT
     }
@@ -157,10 +163,10 @@ def main():
         if directory == "values":
             blocks += [
                 block.replace(f'name="{name}"', f'name="{name}" translatable="false"', 1)
-                for name, block in default_answers.items()
+                for name, block in untranslated.items()
             ]
         else:
-            for name, default_block in default_answers.items():
+            for name, default_block in untranslated.items():
                 if items(extract(xml, name, path)) != items(default_block):
                     sys.exit(f"{name} in {path} differs from {default_path}")
         write(directory, "puzzles.xml", "puzzles", blocks, path, commit)
