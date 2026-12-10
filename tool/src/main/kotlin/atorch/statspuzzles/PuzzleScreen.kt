@@ -1,9 +1,13 @@
 package atorch.statspuzzles
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -15,6 +19,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.viewModelScope
 import atorch.statspuzzles.Feedback.Congratulation
 import atorch.statspuzzles.light.R
@@ -26,8 +31,9 @@ import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightBottomBar
 import com.thelightphone.sdk.ui.LightIcons
 import com.thelightphone.sdk.ui.LightText
-import com.thelightphone.sdk.ui.LightTextField
 import com.thelightphone.sdk.ui.LightTextVariant
+import com.thelightphone.sdk.ui.LightThemeTokens
+import com.thelightphone.sdk.ui.designVerticalPxToDp
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.lightClickable
 import kotlin.random.Random
@@ -199,10 +205,9 @@ class PuzzleScreen(
                 )
             }
             LightText(text = puzzle, variant = LightTextVariant.Paragraph)
-            LightTextField(
-                label = stringResource(R.string.user_answer_hint),
-                value = answer,
-                placeholder = "",
+            AnswerField(
+                answer = answer,
+                prompt = stringResource(R.string.user_answer_hint),
                 onClick = {
                     editText(
                         title = title,
@@ -274,5 +279,32 @@ class PuzzleScreen(
                     Modifier.lightClickable(onClick = onNext).padding(vertical = 0.75f.gridUnitsAsDp()),
             )
         }
+    }
+}
+
+/**
+ * The player's answer, underlined, which opens the keyboard when tapped. It looks like the SDK's
+ * LightTextField, but without its label, which isn't part of what can be tapped. Instead, until
+ * there's an answer, it shows [prompt], "Answer here", as the Android app's answer field does.
+ * And a long answer wraps rather than being cut off, so the player can see all of it.
+ */
+@Composable
+private fun AnswerField(
+    answer: String,
+    prompt: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().lightClickable(role = Role.Button, onClick = onClick)
+    ) {
+        LightText(text = answer.ifBlank { prompt }, variant = LightTextVariant.Copy)
+        Spacer(modifier = Modifier.height(0.5f.gridUnitsAsDp()))
+        Spacer(
+            modifier =
+                Modifier.fillMaxWidth(0.8f)
+                    .height(3f.designVerticalPxToDp())
+                    .background(LightThemeTokens.colors.content)
+        )
     }
 }

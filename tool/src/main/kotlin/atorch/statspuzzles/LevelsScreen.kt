@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -24,8 +23,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
 class LevelsViewModel(progress: PuzzleProgress) : LightViewModel<Unit>() {
-    val solved: StateFlow<Map<Level, Set<Int>>> =
-        progress.solved.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    /** The solved puzzles in each level, or null until they've been read. */
+    val solved: StateFlow<Map<Level, Set<Int>>?> =
+        progress.solved.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 }
 
 /** The main menu: the levels, with how many puzzles in each are solved, as in the Android app. */
@@ -40,10 +40,13 @@ class LevelsScreen(sealedActivity: SealedLightActivity) :
 
     @Composable
     override fun Content() {
-        val solved by viewModel.solved.collectAsState()
+        val solved = viewModel.solved.collectAsState().value
 
         PuzzlesPage {
             PuzzlesTopBar(title = stringResource(R.string.app_name))
+            // A level opens at its first unsolved puzzle, so the levels wait for the saved
+            // progress. Reading it takes milliseconds, behind the SDK's splash screen.
+            if (solved == null) return@PuzzlesPage
             PuzzlesScrollView(modifier = Modifier.weight(1f)) {
                 for (level in Level.entries) {
                     val puzzleCount = stringArrayResource(level.puzzlesId).size
