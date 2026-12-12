@@ -35,13 +35,14 @@ The goal of this repo is to bring the same puzzles to the Light Phone, with a bl
 
 ## Status
 
-This is a work in progress: `tool/` is still Light's placeholder tool. The plan:
+This is a work in progress: the UI in `tool/` is still Light's placeholder. The plan:
 
 - [ ] Bring the puzzles, hints, answers and translations over from probability_puzzles
 - [ ] Write the UI in Kotlin and Compose, using Light's UI components
   (the Android app is Java with XML layouts, and LightOS tools can't use most of the Android framework APIs it relies on)
-- [ ] Replace [mXparser](https://github.com/mariuszgromada/MathParser.org-mXparser),
-  which isn't on the SDK's dependency allowlist, with a small answer evaluator that is tested against every answer
+- [x] Replace [mXparser](https://github.com/mariuszgromada/MathParser.org-mXparser),
+  which isn't on the SDK's dependency allowlist, with a small answer evaluator that is tested against every answer:
+  see [`AnswerExpression.kt`](tool/src/main/kotlin/atorch/statspuzzles/AnswerExpression.kt)
 - [ ] Redraw the puzzle images as monochrome line art, or drop the ones a puzzle doesn't need
 - [ ] Submit the tool to Light's Tool Library
 
@@ -71,6 +72,12 @@ see the [light-sdk README](https://github.com/lightphone/light-sdk#readme) and t
 The APK ends up in `tool/build/outputs/apk/debug/`.
 To run it, see Light's docs on the [LightOS emulator](docs/system_app)
 and on [installing tools on a Light Phone](docs/sideloading).
+
+To run the tests:
+
+```bash
+./gradlew :tool:testDebugUnitTest
+```
 
 ## Pulling in SDK updates
 
