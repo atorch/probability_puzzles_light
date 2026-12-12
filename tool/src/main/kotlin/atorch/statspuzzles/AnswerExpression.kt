@@ -96,7 +96,9 @@ private val FUNCTIONS =
 
 private val CONSTANTS = mapOf("e" to E, "pi" to PI)
 
-private val NUMBER = Regex("""(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?""")
+// [0-9] rather than \d: on Android, \d matches any script's digits, such as the Arabic-Indic ٥,
+// and toDouble() would throw on them.
+private val NUMBER = Regex("""(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?""")
 
 /** Deep enough for any answer, and shallow enough not to overflow the stack. */
 private const val MAX_NESTING = 100
