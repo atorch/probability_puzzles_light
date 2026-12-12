@@ -35,6 +35,12 @@ class AnswerExpressionTest {
         assertInvalid("5.")
         assertInvalid("1.2.3")
         assertInvalid("1 000")
+        // Only ASCII digits. These pass on the JVM either way: it's on Android that \d matches
+        // them, and before numbers were [0-9], they threw NumberFormatException there.
+        assertInvalid("0.٥") // Arabic-Indic 5
+        assertInvalid("1٣") // Arabic-Indic 3
+        assertInvalid("1e٣")
+        assertInvalid("1２") // Fullwidth 2
     }
 
     @Test
