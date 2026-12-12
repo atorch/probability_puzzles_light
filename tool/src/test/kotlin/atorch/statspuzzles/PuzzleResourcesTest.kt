@@ -10,8 +10,8 @@ import org.w3c.dom.Element
 import org.w3c.dom.NodeList
 
 /**
- * Checks the puzzles in src/main/res/values/puzzles.xml and its translations, which
- * tool/scripts/import_puzzles.py imports from probability_puzzles.
+ * Checks the puzzles in src/main/res/values/puzzles.xml, the UI's messages in messages.xml, and
+ * their translations, which tool/scripts/import_puzzles.py imports from probability_puzzles.
  */
 class PuzzleResourcesTest {
 
@@ -33,12 +33,16 @@ class PuzzleResourcesTest {
     private fun NodeList.elements(): List<Element> =
         (0 until length).map { item(it) }.filterIsInstance<Element>()
 
-    private val default = read(File(res, "values/puzzles.xml"))
+    /** Both files in [directory], read into one map. */
+    private fun readDirectory(directory: File) =
+        read(File(directory, "puzzles.xml")) + read(File(directory, "messages.xml"))
+
+    private val default = readDirectory(File(res, "values"))
 
     private val translations: Map<String, Map<String, List<String>>> =
         res.listFiles().orEmpty()
             .filter { it.name.startsWith("values-") && File(it, "puzzles.xml").isFile }
-            .associate { it.name to read(File(it, "puzzles.xml")) }
+            .associate { it.name to readDirectory(it) }
 
     @Test
     fun `every puzzle has a hint and an answer`() {
@@ -85,6 +89,34 @@ class PuzzleResourcesTest {
                 val where = "answers_$level[$index], '$answer',"
                 assertNotNull(AnswerExpression.evaluate(answer), "$where is invalid")
                 assertTrue(answer in checked, "$where isn't in ${MxparserReference.RESOURCE}")
+            }
+        }
+    }
+
+    @Test
+    fun `every translation takes the same format arguments`() {
+        // Like %d in "Puzzle %d". stringResource throws if a translation's don't match.
+        val argument = Regex("""(?<!\\)%(\d+\$)?[a-z]""")
+        fun arguments(text: String) = argument.findAll(text).map { it.value }.sorted().toList()
+        for ((directory, translation) in translations) {
+            for ((name, items) in default.filterKeys { it in translation }) {
+                items.forEachIndexed { index, item ->
+                    assertEquals(
+                        arguments(item),
+                        arguments(translation.getValue(name)[index]),
+                        "$name[$index] in $directory",
+                    )
+                }
+            }
+        }
+        assertEquals(listOf("%1\$d", "%2\$d"), arguments(default.getValue("solved").single()))
+    }
+
+    @Test
+    fun `no message mentions a share button, which a tool doesn't have`() {
+        for ((name, items) in read(File(res, "values/messages.xml"))) {
+            items.forEachIndexed { index, item ->
+                assertTrue("share" !in item.lowercase(), "$name[$index] mentions sharing: $item")
             }
         }
     }
