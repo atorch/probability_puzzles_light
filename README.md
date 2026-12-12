@@ -37,7 +37,8 @@ The goal of this repo is to bring the same puzzles to the Light Phone, with a bl
 
 This is a work in progress: the UI in `tool/` is still Light's placeholder. The plan:
 
-- [ ] Bring the puzzles, hints, answers and translations over from probability_puzzles
+- [x] Bring the puzzles, hints, answers and translations over from probability_puzzles:
+  see [Puzzles and translations](#puzzles-and-translations)
 - [ ] Write the UI in Kotlin and Compose, using Light's UI components
   (the Android app is Java with XML layouts, and LightOS tools can't use most of the Android framework APIs it relies on)
 - [x] Replace [mXparser](https://github.com/mariuszgromada/MathParser.org-mXparser),
@@ -62,6 +63,22 @@ See Light's notes on [required files](docs/repo/README.md#required-files).
 
 Light's own README covers setting up the emulator, sideloading onto a phone, and submitting a tool:
 see the [light-sdk README](https://github.com/lightphone/light-sdk#readme) and the [docs](docs) directory.
+
+## Puzzles and translations
+
+The puzzles, hints and answers are in [`tool/src/main/res/values/puzzles.xml`](tool/src/main/res/values/puzzles.xml),
+with translations in Spanish, German and Arabic in `values-es`, `values-de` and `values-ar`.
+They're copied from probability_puzzles, so make any changes to the puzzles there, then copy them over again:
+
+```bash
+git -C ../probability_puzzles fetch  # expects a clone of probability_puzzles next to this repo
+python3 tool/scripts/import_puzzles.py
+```
+
+The tool shows the puzzles in the phone's language, falling back to English, as an Android app does.
+At launch, though, LightOS was only available in English, so for now the translations may only show up in the
+[LightOS emulator](docs/system_app), with its Android Virtual Device set to Spanish, German or Arabic.
+The tool can't have a language setting of its own: that would need Android APIs that the SDK blocks.
 
 ## Building
 

@@ -81,6 +81,14 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 }
 
+// PuzzleResourcesTest reads src/main/res, so changing a puzzle should rerun the unit tests.
+tasks.withType<Test>().configureEach {
+    inputs
+        .dir("src/main/res")
+        .withPropertyName("resources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 /**
  * Uploads the debug APK to a device/emulator running the Light SDK server, via the "developer" tool
  * manager branch (see DeveloperModeDataTree.kt in sdk/server), and waits for the device to report

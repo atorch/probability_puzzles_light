@@ -8,8 +8,8 @@
 # Inputs where AnswerExpression deliberately differs from mXparser are not here:
 # they're in AnswerExpressionTest.
 #
-# Every puzzle answer, in the order of the answers_* arrays in probability_puzzles'
-# app/src/main/res/values/strings.xml (the translations have the same answers).
+# Every puzzle answer, in the order of the answers_* arrays in
+# tool/src/main/res/values/puzzles.xml (PuzzleResourcesTest checks they're all here).
 
 # answers_intro
 0.40	0.4
