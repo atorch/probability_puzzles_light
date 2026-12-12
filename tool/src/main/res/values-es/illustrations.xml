@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="illustration_number_of_girls">número de niñas</string>
+    <string name="illustration_red">rojo</string>
+    <string name="illustration_green">verde</string>
+    <string name="illustration_blue">azul</string>
+    <string name="illustration_host">anfitriona</string>
+    <string name="illustration_you">tú</string>
+</resources>

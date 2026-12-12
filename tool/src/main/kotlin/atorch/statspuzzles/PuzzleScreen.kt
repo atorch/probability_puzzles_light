@@ -120,6 +120,7 @@ class PuzzleScreen(
     override fun Content() {
         val puzzles = stringArrayResource(level.puzzlesId)
         val answers = stringArrayResource(level.answersId)
+        val images = stringArrayResource(level.imagesId)
         val solved by viewModel.solved.collectAsState()
         val pages by viewModel.pages.collectAsState()
         puzzleCount = puzzles.size
@@ -145,6 +146,7 @@ class PuzzleScreen(
                     index = index,
                     puzzle = puzzles[index],
                     correctAnswer = answers[index],
+                    illustration = images.getOrNull(index)?.let(Illustration::of),
                     puzzleCount = puzzles.size,
                     isSolved = index in solved,
                     page = pages[index],
@@ -173,6 +175,7 @@ class PuzzleScreen(
         index: Int,
         puzzle: String,
         correctAnswer: String,
+        illustration: Illustration?,
         puzzleCount: Int,
         isSolved: Boolean,
         page: PuzzleViewModel.Page?,
@@ -205,6 +208,12 @@ class PuzzleScreen(
                 )
             }
             LightText(text = puzzle, variant = LightTextVariant.Paragraph)
+            illustration?.let {
+                PuzzleIllustration(
+                    it,
+                    modifier = Modifier.padding(top = 1f.gridUnitsAsDp(), end = 1f.gridUnitsAsDp()),
+                )
+            }
             AnswerField(
                 answer = answer,
                 prompt = stringResource(R.string.user_answer_hint),

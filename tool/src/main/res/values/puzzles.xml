@@ -478,4 +478,102 @@
         <item>1/42</item>
         <item>40/100</item>
     </string-array>
+
+    <string-array name="images_intro" translatable="false">
+        <item></item> </string-array>
+
+    <string-array name="images_0" translatable="false">
+        <item>two_heads_caesar</item>
+        <item>socks</item>
+        <item>dice_small</item>
+        <item>dice_two_six_small</item>
+        <item>two_girls_small</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item>berries</item>
+        <item></item>
+        <item></item>
+        <item>eight_children_small</item>
+        <item>monty</item>
+        <item>roll_7_small</item>
+        <item>gay_straight</item>
+        <item>intransitive_dice</item>
+        <item>life_expectancy_small</item>
+        <item></item>
+        <item></item>
+        <item>backgammon_small</item>
+        <item>ct_vote_table_small</item>
+        <item>two_girls_small</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item>random_breakpoint_small</item>
+        <item>clock_noon</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item>seven_lines</item>
+    </string-array>
+
+    <string-array name="images_1" translatable="false">
+        <item></item>
+        <item>birthday_alpha</item>
+        <item>birthday_alpha</item>
+        <item>two_heads_caesar</item>
+        <item></item>
+        <item>one_girl_out_of_three_small</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item>proba_join_small</item>
+        <item></item>
+        <item></item>
+        <item>dominos</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item>conditional_correlation</item>
+        <item></item>
+        <item></item>
+        <item>income_small</item>
+        <item>random_breakpoint_small</item>
+        <item>clock_noon</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item>vote_counting_easy_small</item>
+        <item></item>
+        <item>circle_and_triangle_alpha</item>
+    </string-array>
+
+    <string-array name="images_2" translatable="false">
+        <item>hound</item>
+        <item>mouse_grid_horizontal</item>
+        <item>mouse_grid_horizontal_with_trap</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item>conditional_correlation</item>
+        <item>hats</item>
+        <item>gambling_small</item>
+        <item></item>
+        <item>particle_v2</item>
+        <item>table_small</item>
+        <item>ant_and_spider</item>
+        <item></item>
+        <item></item>
+        <item></item>
+        <item>gambler_broke_11_bets_small</item>
+        <item>vote_counting_small</item>
+    </string-array>
 </resources>

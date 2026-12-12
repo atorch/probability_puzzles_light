@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words in the redrawn puzzle images (see IllustrationDrawings.kt). Unlike puzzles.xml and
+     messages.xml, these aren't imported from probability_puzzles, whose images are PNGs in
+     English. Each translation uses the words of its own puzzle text. -->
+<resources>
+    <!-- Under the bar charts of how many of a family's children are girls. -->
+    <string name="illustration_number_of_girls">number of girls</string>
+    <!-- Under the three dice: the puzzle calls them red, green and blue. -->
+    <string name="illustration_red">red</string>
+    <string name="illustration_green">green</string>
+    <string name="illustration_blue">blue</string>
+    <!-- Next to two seats at the round table: the host's, and the player's. -->
+    <string name="illustration_host">host</string>
+    <string name="illustration_you">you</string>
+</resources>
