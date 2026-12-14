@@ -12,4 +12,7 @@
     <!-- Next to two seats at the round table: the host's, and the player's. -->
     <string name="illustration_host">host</string>
     <string name="illustration_you">you</string>
+    <!-- Next to the rows and under the columns of the 2-by-2 table of two voters' votes: %s is
+         the voter's number, 3 or 4. -->
+    <string name="illustration_voter">voter %s</string>
 </resources>

@@ -132,6 +132,31 @@ class PuzzleResourcesTest {
     }
 
     @Test
+    fun `no puzzle or hint refers to a picture that isn't drawn`() {
+        // Like "the graph below", "the figure shows" or "the table at the bottom of the puzzle".
+        val mentions =
+            listOf("the figure", "images?", "illustrat\\w*", "diagram", "graph", "picture below")
+        val picture =
+            Regex(
+                """\b(${mentions.joinToString("|")}|bottom of the puzzle)\b""",
+                RegexOption.IGNORE_CASE,
+            )
+        val redrawn = Illustration.entries.map { it.imageName }.toSet()
+        for (level in LEVELS) {
+            val images = default.getValue("images_$level")
+            for (name in listOf("puzzles_$level", "hints_$level")) {
+                default.getValue(name).forEachIndexed { index, text ->
+                    val mention = picture.find(text)?.value
+                    assertTrue(
+                        mention == null || images.getOrNull(index) in redrawn,
+                        "$name[$index] mentions a picture (\"$mention\"), but none is drawn",
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun `no message mentions a share button, which a tool doesn't have`() {
         // What each language calls it, as in import_puzzles.py's SHARE_BUTTON.
         val shareButton =

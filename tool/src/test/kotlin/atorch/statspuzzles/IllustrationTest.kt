@@ -2,7 +2,10 @@ package atorch.statspuzzles
 
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sign
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -68,6 +71,22 @@ class IllustrationTest {
                 assertTrue(distance > 0.05, "Line $k nearly passes where $i and $j meet")
             }
         }
+    }
+
+    @Test
+    fun `the triangle in the circle clearly doesn't contain the center`() {
+        val corners =
+            TRIANGLE_CORNERS.map { Point(cos(Math.toRadians(it)), sin(Math.toRadians(it))) }
+        val center = Point(0.0, 0.0)
+        // For each side, how far the center is from it, on the same side as the third corner.
+        val distances =
+            corners.indices.map { i ->
+                val (a, b, c) = List(3) { corners[(i + it) % 3] }
+                val side = b - a
+                (side cross (center - a)) / side.length * sign(side cross (c - a))
+            }
+        // On a 1080-pixel-wide screen the radius is about 240 pixels, and the cross is 20 wide.
+        assertTrue(distances.min() < -0.1, "The center is too close to the triangle: $distances")
     }
 
     private data class Point(val x: Double, val y: Double) {

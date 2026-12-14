@@ -6,4 +6,5 @@
     <string name="illustration_blue">Blau</string>
     <string name="illustration_host">Gastgeberin</string>
     <string name="illustration_you">du</string>
+    <string name="illustration_voter">Wähler %s</string>
 </resources>

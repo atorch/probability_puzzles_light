@@ -6,4 +6,5 @@
     <string name="illustration_blue">أزرق</string>
     <string name="illustration_host">المضيفة</string>
     <string name="illustration_you">أنت</string>
+    <string name="illustration_voter">الناخب %s</string>
 </resources>

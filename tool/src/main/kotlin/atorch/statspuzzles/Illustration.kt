@@ -16,6 +16,8 @@ enum class Illustration(val imageName: String) {
     EIGHT_CHILDREN("eight_children_small"),
     ROLL_7("roll_7_small"),
     INTRANSITIVE_DICE("intransitive_dice"),
+    BACKGAMMON("backgammon_small"),
+    VOTE_TABLE("ct_vote_table_small"),
     SEVEN_LINES("seven_lines"),
     DOMINOS("dominos"),
     CIRCLE_AND_TRIANGLE("circle_and_triangle_alpha"),
@@ -35,7 +37,8 @@ enum class Illustration(val imageName: String) {
 
         /**
          * The Android app's other images, and why they're left out. None of them is mentioned by
-         * its puzzle or hint, and none has something the puzzle needs that its text doesn't say.
+         * its puzzle or hint (PuzzleResourcesTest checks the English), and none has something the
+         * puzzle needs that its text doesn't say.
          */
         val LEFT_OUT: Map<String, String> =
             mapOf(
@@ -47,8 +50,6 @@ enum class Illustration(val imageName: String) {
                 "monty" to "decoration: clip art",
                 "gay_straight" to "decoration: clip art",
                 "life_expectancy_small" to "a chart that needs words on its axes",
-                "backgammon_small" to "the puzzle lists every roll that captures",
-                "ct_vote_table_small" to "a table that needs words and two colors",
                 "random_breakpoint_small" to "restates the puzzle, with words",
                 "clock_noon" to "decoration: a clock at noon",
                 "birthday_alpha" to "decoration: clip art",

@@ -19,7 +19,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -67,6 +70,7 @@ fun PuzzleIllustration(illustration: Illustration, modifier: Modifier = Modifier
             measurer = rememberTextMeasurer(),
             labelStyle = typography.detail.scaled(),
             tickStyle = typography.superfine.scaled(),
+            wordDirection = LocalLayoutDirection.current,
         )
     val words =
         Words(
@@ -76,6 +80,9 @@ fun PuzzleIllustration(illustration: Illustration, modifier: Modifier = Modifier
             blue = stringResource(R.string.illustration_blue),
             host = stringResource(R.string.illustration_host),
             you = stringResource(R.string.illustration_you),
+            // As a string, so that it's the digit the puzzle uses, even in Arabic.
+            voter3 = stringResource(R.string.illustration_voter, "3"),
+            voter4 = stringResource(R.string.illustration_voter, "4"),
         )
     val (widthFraction, aspectRatio) = layout(illustration)
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -86,6 +93,8 @@ fun PuzzleIllustration(illustration: Illustration, modifier: Modifier = Modifier
                 Illustration.EIGHT_CHILDREN -> girls(ink, words, children = 8, top = 0.3f)
                 Illustration.ROLL_7 -> roll7(ink)
                 Illustration.INTRANSITIVE_DICE -> intransitiveDice(ink, words)
+                Illustration.BACKGAMMON -> backgammon(ink)
+                Illustration.VOTE_TABLE -> voteTable(ink, words)
                 Illustration.SEVEN_LINES -> sevenLines(ink)
                 Illustration.DOMINOS -> dominos(ink)
                 Illustration.CIRCLE_AND_TRIANGLE -> circleAndTriangle(ink)
@@ -111,6 +120,8 @@ private fun layout(illustration: Illustration): Pair<Float, Float> =
         Illustration.EIGHT_CHILDREN -> 1f to 2f
         Illustration.ROLL_7 -> 0.7f to 1.1f
         Illustration.INTRANSITIVE_DICE -> 1f to 2.6f
+        Illustration.BACKGAMMON -> 1f to 1.9f
+        Illustration.VOTE_TABLE -> 0.9f to 1.25f
         Illustration.SEVEN_LINES -> 0.85f to 1.2f
         Illustration.DOMINOS -> 1f to 4.6f
         Illustration.CIRCLE_AND_TRIANGLE -> 0.55f to 1f
@@ -133,6 +144,8 @@ private class Words(
     val blue: String,
     val host: String,
     val you: String,
+    val voter3: String,
+    val voter4: String,
 )
 
 /** Colors, line widths and text, scaled to the screen like the SDK's own. */
@@ -146,16 +159,19 @@ private class Ink(
     private val measurer: TextMeasurer,
     private val labelStyle: TextStyle,
     private val tickStyle: TextStyle,
+    private val wordDirection: LayoutDirection,
 ) {
     /**
-     * Laid out left to right even in Arabic, which writes numbers that way: otherwise "-1" would
-     * come out as "1-". The words are one or two, which come out the same either way.
+     * Numbers are laid out left to right even in Arabic, which writes them that way: otherwise
+     * "-1" would come out as "1-". Text with letters is laid out in the player's direction, so
+     * that in Arabic the 3 in "voter 3" comes after the word, on its left.
      */
     fun measure(text: String, small: Boolean = false): TextLayoutResult =
         measurer.measure(
             text = text,
             style = if (small) tickStyle else labelStyle,
-            layoutDirection = LayoutDirection.Ltr,
+            layoutDirection =
+                if (text.any { it.isLetter() }) wordDirection else LayoutDirection.Ltr,
         )
 
     /** The height of a line of tick labels, and the gap between them and what they label. */
@@ -377,6 +393,97 @@ private fun DrawScope.intransitiveDice(ink: Ink, words: Words) {
 }
 
 /**
+ * Seen from the side, as in the Android app: black's two pieces at 0, white's piece six steps
+ * ahead, and two of the moves that capture it, a 6, or a 4 then a 2.
+ */
+private fun DrawScope.backgammon(ink: Ink) {
+    val step = size.width / 7.4f
+    fun x(point: Int) = step * (point + 0.7f)
+    val ground = size.height - ink.tickHeight - ink.gap - ink.thick / 2
+    line(Offset(0f, ground), Offset(size.width, ground), ink.thick, ink.content)
+    for (point in 0..6) {
+        val anchor = Offset(x(point), ground + ink.thick / 2 + ink.gap)
+        text(ink, "$point", anchor, alignY = 0f, small = true)
+    }
+    // Whichever color is the theme's is filled with it: in the dark theme, white's piece.
+    val whiteIsFilled = ink.content.luminance() > ink.background.luminance()
+    val piece = Size(step * 0.8f, step * 0.42f)
+    fun piece(point: Int, level: Int, filled: Boolean): Rect {
+        val bottom = ground - ink.thick / 2 - ink.line - level * (piece.height + ink.line * 2)
+        val outline = Rect(Offset(x(point) - piece.width / 2, bottom - piece.height), piece)
+        val corner = CornerRadius(piece.height * 0.2f)
+        if (filled) {
+            drawRoundRect(ink.content, outline.topLeft, outline.size, corner)
+        } else {
+            val inside = outline.deflate(ink.line / 2)
+            val stroke = Stroke(ink.line)
+            drawRoundRect(ink.content, inside.topLeft, inside.size, corner, style = stroke)
+        }
+        return outline
+    }
+    val black = (0..1).map { piece(point = 0, level = it, filled = !whiteIsFilled) }
+    val white = piece(point = 6, level = 0, filled = whiteIsFilled)
+    val start = black.last().topCenter - Offset(0f, ink.line * 2)
+    val target = white.topCenter - Offset(0f, ink.line * 2)
+    val four = Offset(x(4), ground - ink.thick)
+    /** A control point for an arc from [from] to [to] whose highest point is at [top]. */
+    fun arc(from: Offset, to: Offset, top: Float) =
+        Offset((from.x + to.x) / 2, 2 * top - (from.y + to.y) / 2)
+    curvedArrow(start, arc(start, target, top = ink.line * 3), target, ink)
+    curvedArrow(start, arc(start, four, top = start.y * 0.55f), four, ink)
+    val fourThenTwo = four + Offset(ink.line * 3, 0f)
+    curvedArrow(fourThenTwo, arc(fourThenTwo, target, top = target.y - step * 0.6f), target, ink)
+}
+
+/**
+ * The 2-by-2 table of voters 3 and 4's votes that the hint asks the player to fill out, with
+ * the one probability the puzzle gives, and C's row and column, which each add up to 0.6.
+ */
+private fun DrawScope.voteTable(ink: Ink, words: Words) {
+    val gap = ink.gap * 2
+    val left = ink.labelHeight + gap + maxOf(ink.width("T"), ink.width("C")) + gap
+    val right = size.width - gap - ink.width("0.6")
+    val top = ink.labelHeight + gap
+    val bottom = size.height - (ink.labelHeight + gap) * 2
+    val cell = Size((right - left - gap) / 2, (bottom - top - gap) / 2)
+    val cells = Rect(left, top + gap / 2, left + cell.width * 2, top + gap / 2 + cell.height * 2)
+    fun cell(row: Int, column: Int) =
+        Rect(Offset(cells.left + column * cell.width, cells.top + row * cell.height), cell)
+    for (i in 0..2) {
+        val x = cells.left + i * cell.width
+        val y = cells.top + i * cell.height
+        line(Offset(x, cells.top), Offset(x, cells.bottom), ink.thin, ink.faint)
+        line(Offset(cells.left, y), Offset(cells.right, y), ink.thin, ink.faint)
+    }
+    // As in the Android app, T's row and column come first, then C's.
+    val votes = listOf("T", "C")
+    for ((index, vote) in votes.withIndex()) {
+        text(ink, vote, Offset(cells.left - gap, cell(index, 0).center.y), alignX = 1f)
+        text(ink, vote, Offset(cell(0, index).center.x, cells.bottom + gap / 2), alignY = 0f)
+    }
+    for (row in 0..1) for (column in 0..1) {
+        text(ink, if (row == 1 && column == 1) "0.6*2/3" else "?", cell(row, column).center)
+    }
+    val voter3 = Offset(ink.labelHeight / 2, cells.center.y)
+    rotate(-90f, pivot = voter3) { text(ink, words.voter3, voter3) }
+    text(ink, words.voter4, Offset(cells.center.x, size.height), alignY = 1f)
+    // C's row, solid, and its column, dashed. Each is inset where they'd overlap.
+    val inset = ink.thick * 2
+    val row = Rect(cells.left, cell(1, 0).top + inset, cells.right, cells.bottom - inset)
+    drawRect(ink.content, row.topLeft, row.size, style = Stroke(ink.thick))
+    text(ink, "0.6", Offset(row.right + gap, row.center.y), alignX = 0f)
+    val column = Rect(cell(0, 1).left + inset, cells.top, cells.right - inset, cells.bottom)
+    val dashes = PathEffect.dashPathEffect(floatArrayOf(ink.thick * 3, ink.thick * 2))
+    drawRect(
+        ink.content,
+        column.topLeft,
+        column.size,
+        style = Stroke(ink.thick, pathEffect = dashes),
+    )
+    text(ink, "0.6", Offset(column.center.x, column.top - gap / 2), alignY = 1f)
+}
+
+/**
  * Seven lines: none parallel, and no three through one point. Each runs between two points on
  * the edges, given as fractions of the width and height.
  */
@@ -432,11 +539,17 @@ private fun DrawScope.dominos(ink: Ink) {
     }
 }
 
+/**
+ * The corners of the triangle in the circle, in degrees counterclockwise from 3 o'clock. The test
+ * checks that the center is outside it, by more than the cross that marks the center.
+ */
+internal val TRIANGLE_CORNERS = listOf(100.0, 215.0, 262.0)
+
 /** A triangle from three points on a circle, which doesn't contain its center. */
 private fun DrawScope.circleAndTriangle(ink: Ink) {
     val radius = size.minDimension / 2 - ink.line
     ring(center, radius, ink.line, ink.content)
-    val corners = listOf(95.0, 222.0, 268.0).map { onCircle(center, radius, it) }
+    val corners = TRIANGLE_CORNERS.map { onCircle(center, radius, it) }
     polyline(corners + corners.first(), ink.line, ink.content)
     val arm = ink.line * 4
     line(center - Offset(arm, 0f), center + Offset(arm, 0f), ink.line, ink.content)

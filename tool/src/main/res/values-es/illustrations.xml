@@ -6,4 +6,5 @@
     <string name="illustration_blue">azul</string>
     <string name="illustration_host">anfitriona</string>
     <string name="illustration_you">tú</string>
+    <string name="illustration_voter">votante %s</string>
 </resources>
