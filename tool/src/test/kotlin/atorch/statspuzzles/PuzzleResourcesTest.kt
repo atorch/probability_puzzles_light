@@ -133,6 +133,26 @@ class PuzzleResourcesTest {
 
     @Test
     fun `no message mentions a share button, which a tool doesn't have`() {
+        // What each language calls it, as in import_puzzles.py's SHARE_BUTTON.
+        val shareButton =
+            mapOf(
+                "values" to "share button",
+                "values-ar" to "زر المشاركة",
+                "values-de" to "Teilen-Schaltfläche",
+                "values-es" to "botón de compartir",
+            )
+        assertEquals(translations.keys + "values", shareButton.keys)
+        for ((directory, words) in shareButton) {
+            for ((name, items) in read(File(res, "$directory/messages.xml"))) {
+                items.forEachIndexed { index, item ->
+                    assertTrue(
+                        words.lowercase() !in item.lowercase(),
+                        "$name[$index] in $directory mentions the share button: $item",
+                    )
+                }
+            }
+        }
+        // And in English, nothing about sharing at all.
         for ((name, items) in read(File(res, "values/messages.xml"))) {
             items.forEachIndexed { index, item ->
                 assertTrue("share" !in item.lowercase(), "$name[$index] mentions sharing: $item")
