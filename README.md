@@ -35,7 +35,7 @@ The goal of this repo is to bring the same puzzles to the Light Phone, with a bl
 
 ## Status
 
-This is a work in progress: the puzzles are playable, but without their pictures. The plan:
+This is a work in progress: the puzzles are playable, with the pictures they need. The plan:
 
 - [x] Bring the puzzles, hints, answers and translations over from probability_puzzles:
   see [Puzzles and translations](#puzzles-and-translations)
@@ -45,7 +45,8 @@ This is a work in progress: the puzzles are playable, but without their pictures
 - [x] Replace [mXparser](https://github.com/mariuszgromada/MathParser.org-mXparser),
   which isn't on the SDK's dependency allowlist, with a small answer evaluator that is tested against every answer:
   see [`AnswerExpression.kt`](tool/src/main/kotlin/atorch/statspuzzles/AnswerExpression.kt)
-- [ ] Redraw the puzzle images as monochrome line art, or drop the ones a puzzle doesn't need
+- [x] Redraw the puzzle images as monochrome line art, or drop the ones a puzzle doesn't need:
+  see [`Illustration.kt`](tool/src/main/kotlin/atorch/statspuzzles/Illustration.kt)
 - [ ] Submit the tool to Light's Tool Library
 
 ## How this repo is organized
@@ -73,6 +74,8 @@ It works like the Android app, with Light's UI components in place of Android's:
 - A level opens at its first unsolved puzzle, and you swipe between puzzles.
   Tap the answer to type it, with the phone's keyboard, and submit it to check it.
 - The hint button at the bottom opens the puzzle's hint.
+- Puzzles that need a picture, like a chart or a diagram, show it redrawn as line art in Light's colors.
+  The Android app's other pictures, like clip art, are left out.
 - Solved puzzles are saved in the tool's DataStore, under the same keys as the Android app's.
 
 The code is in [`tool/src/main/kotlin/atorch/statspuzzles`](tool/src/main/kotlin/atorch/statspuzzles),
@@ -91,6 +94,10 @@ git -C ../probability_puzzles fetch  # expects a clone of probability_puzzles ne
 python3 tool/scripts/import_puzzles.py
 ```
 
+The one exception is [`illustrations.xml`](tool/src/main/res/values/illustrations.xml):
+the few words in the drawings, like "red" under the dice, which the Android app has in its images instead.
+Those are edited here.
+
 The tool shows the puzzles in the phone's language, falling back to English, as an Android app does.
 At launch, though, LightOS was only available in English, so for now the translations may only show up in the
 [LightOS emulator](docs/system_app), with its Android Virtual Device set to Spanish, German or Arabic.
@@ -105,6 +112,11 @@ The tool can't have a language setting of its own: that would need Android APIs 
 The APK ends up in `tool/build/outputs/apk/debug/`.
 To run it, see Light's docs on the [LightOS emulator](docs/system_app)
 and on [installing tools on a Light Phone](docs/sideloading).
+
+`./gradlew :tool:assembleRelease` builds what Light's build server builds, minified with R8,
+in `tool/build/outputs/apk/release/`. It's about a third the size of the debug APK, so it's quicker to upload to a phone.
+Both are signed with the SDK's development key: before sideloading either one,
+upload its fingerprint, [`light_debug_signing_key.txt`](docs/sideloading/light_debug_signing_key.txt), as a developer key.
 
 To run the tests:
 
