@@ -63,7 +63,16 @@ MESSAGES = [
 
 # Items to leave out, by position, which is the same in every language. A LightOS tool has no
 # share button, so these four would send players looking for one.
-LEFT_OUT = {"toasts_for_incorrect_answers": {index: "share button" for index in range(19, 23)}}
+LEFT_OUT = {"toasts_for_incorrect_answers": range(19, 23)}
+
+# What each language calls the share button, to check that the items left out are the ones that
+# mention it. PuzzleResourcesTest checks that no message left in does.
+SHARE_BUTTON = {
+    "values": "share button",
+    "values-ar": "زر المشاركة",
+    "values-de": "Teilen-Schaltfläche",
+    "values-es": "botón de compartir",
+}
 
 RES = "app/src/main/res"
 OUTPUT = pathlib.Path(__file__).resolve().parent.parent / "src/main/res"
@@ -94,14 +103,14 @@ def items(block):
     return [match.group(1).strip() for match in ITEM.finditer(block)]
 
 
-def leave_out(block, name, where, expected_count, check_text):
-    """Returns block without the items in LEFT_OUT[name]."""
+def leave_out(block, name, where, expected_count, share_button):
+    """Returns block without the items in LEFT_OUT[name], which mention share_button."""
     matches = list(ITEM.finditer(block))
     if len(matches) != expected_count:
         sys.exit(f"{name} in {where} has {len(matches)} items, not {expected_count}")
-    for index, text in LEFT_OUT[name].items():
-        if check_text and text not in matches[index].group(1):
-            sys.exit(f"Expected {name}[{index}] in {where} to mention {text!r}")
+    for index in LEFT_OUT[name]:
+        if share_button not in matches[index].group(1):
+            sys.exit(f"Expected {name}[{index}] in {where} to mention {share_button!r}")
     for index in sorted(LEFT_OUT[name], reverse=True):
         block = block[: matches[index].start()] + block[matches[index].end() :]
     return block
@@ -140,6 +149,9 @@ def main():
         if re.fullmatch(rf"{RES}/values(-[a-zA-Z-]+)?/strings\.xml", path)
     )
 
+    for directory in sorted(set(directories) - SHARE_BUTTON.keys()):
+        sys.exit(f"Add what {RES}/{directory}/strings.xml calls the share button to SHARE_BUTTON")
+
     def read(directory):
         path = f"{RES}/{directory}/strings.xml"
         return path, git(args.source, "show", f"{args.ref}:{path}")
@@ -169,9 +181,7 @@ def main():
         for name in MESSAGES:
             block = extract(xml, name, path)
             if name in LEFT_OUT:
-                block = leave_out(
-                    block, name, path, default_counts[name], check_text=directory == "values"
-                )
+                block = leave_out(block, name, path, default_counts[name], SHARE_BUTTON[directory])
             blocks.append(block)
         write(directory, "messages.xml", "messages", blocks, path, commit)
 
