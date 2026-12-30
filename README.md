@@ -118,24 +118,35 @@ in `tool/build/outputs/apk/release/`. It's about a third the size of the debug A
 Both are signed with the SDK's development key. That's fine in an emulator, but anyone can sign with it,
 since the key and its password are public. A phone that trusts it as a developer key
 trusts every other tool signed with it, too.
-So for a real phone, sign the release APK with a key of your own, kept out of this repo:
+So for a real phone, sign the release APK with a key of your own, kept out of this repo.
+Make the key once, and keep it and its password: every update needs the same key.
 
 ```bash
-# Once. Keep this file, and its password: updates need the same key.
 keytool -genkeypair -keystore ~/probability-puzzles.jks -alias tool \
     -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Probability Puzzles"
-
-# For each build. apksigner is in the Android SDK, in build-tools/<version>/.
-apksigner sign --ks ~/probability-puzzles.jks --out tool/build/probability-puzzles.apk \
-    tool/build/outputs/apk/release/tool-release.apk
-
-# The key's fingerprint, to upload under Developer Keys in the Tool Manager.
-apksigner verify --print-certs tool/build/probability-puzzles.apk \
-    | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr a-f A-F > tool/build/signing-key.txt
 ```
 
-Then upload both files in a browser, as in [Light's docs](docs/sideloading), over USB.
-(`:tool:uploadTool` expects the Wi-Fi version of the Tool Manager.)
+Then sign each build with it:
+
+```bash
+export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"  # for apksigner; any recent version will do
+apksigner sign --ks ~/probability-puzzles.jks --out tool/build/probability-puzzles.apk \
+    tool/build/outputs/apk/release/tool-release.apk
+```
+
+And write the key's fingerprint to a file, for the phone to trust:
+
+```bash
+apksigner verify --print-certs tool/build/probability-puzzles.apk \
+    | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr a-f A-F | tee tool/build/signing-key.txt
+```
+
+[Light's docs](docs/sideloading) cover connecting the phone over USB and opening its Tool Manager in a browser. There,
+upload `signing-key.txt` under Developer Keys first, and then `probability-puzzles.apk` under Upload Tools:
+the phone deletes an APK whose key it doesn't trust yet, without saying so.
+(`:tool:uploadTool` won't work for this: it expects the Wi-Fi version of the Tool Manager,
+and it uploads the debug APK, signed with the development key.)
+
 Android won't update a tool to one signed with a different key, so switching keys means uninstalling it,
 which loses the saved progress. That includes switching to a version from Light's Tool Library, which Light signs.
 
