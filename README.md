@@ -115,8 +115,40 @@ and on [installing tools on a Light Phone](docs/sideloading).
 
 `./gradlew :tool:assembleRelease` builds what Light's build server builds, minified with R8,
 in `tool/build/outputs/apk/release/`. It's about a third the size of the debug APK, so it's quicker to upload to a phone.
-Both are signed with the SDK's development key: before sideloading either one,
-upload its fingerprint, [`light_debug_signing_key.txt`](docs/sideloading/light_debug_signing_key.txt), as a developer key.
+Both are signed with the SDK's development key. That's fine in an emulator, but anyone can sign with it,
+since the key and its password are public. A phone that trusts it as a developer key
+trusts every other tool signed with it, too.
+So for a real phone, sign the release APK with a key of your own, kept out of this repo.
+Make the key once, and keep it and its password: every update needs the same key.
+
+```bash
+keytool -genkeypair -keystore ~/probability-puzzles.jks -alias tool \
+    -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Probability Puzzles"
+```
+
+Then sign each build with it:
+
+```bash
+export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"  # for apksigner; any recent version will do
+apksigner sign --ks ~/probability-puzzles.jks --out tool/build/probability-puzzles.apk \
+    tool/build/outputs/apk/release/tool-release.apk
+```
+
+And in the same terminal, write the key's fingerprint to a file, for the phone to trust:
+
+```bash
+apksigner verify --print-certs tool/build/probability-puzzles.apk \
+    | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr a-f A-F | tee tool/build/signing-key.txt
+```
+
+[Light's docs](docs/sideloading) cover connecting the phone over USB and opening its Tool Manager in a browser. There,
+upload `signing-key.txt` under Developer Keys first, and then `probability-puzzles.apk` under Upload Tools:
+the phone deletes an APK whose key it doesn't trust yet, without saying so.
+(`:tool:uploadTool` won't work for this: it expects the Wi-Fi version of the Tool Manager,
+and it uploads the debug APK, signed with the development key.)
+
+Android won't update a tool to one signed with a different key, so switching keys means uninstalling it,
+which loses the saved progress. That includes switching to a version from Light's Tool Library, which Light signs.
 
 To run the tests:
 
