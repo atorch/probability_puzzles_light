@@ -23,7 +23,10 @@ import com.thelightphone.sdk.ui.LightTopBarButton
 import com.thelightphone.sdk.ui.LightTopBarCenter
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 
-/** A screen in the phone's light or dark theme: [content] goes in a column that fills it. */
+/**
+ * A screen in the SDK's theme: [content] goes in a column that fills it. That's the dark theme,
+ * whichever one the phone is in: the SDK only changes a tool's theme if the tool asks it to.
+ */
 @Composable
 fun PuzzlesPage(content: @Composable ColumnScope.() -> Unit) {
     val themeColors by LightThemeController.colors.collectAsState()
