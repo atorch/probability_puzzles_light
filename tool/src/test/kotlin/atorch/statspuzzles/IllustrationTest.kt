@@ -46,6 +46,17 @@ class IllustrationTest {
     }
 
     @Test
+    fun `the dice beat each other as often as the puzzle says`() {
+        /** In how many of the 9 pairs of faces [die]'s is higher than [other]'s. */
+        fun wins(die: List<Int>, other: List<Int>) = die.sumOf { face -> other.count { face > it } }
+        val (red, green, blue) = INTRANSITIVE_DICE
+        assertEquals(5, wins(red, green))
+        assertEquals(5, wins(green, blue))
+        // The puzzle's answer, 4/9.
+        assertEquals(4, wins(red, blue))
+    }
+
+    @Test
     fun `the simulated abilities are in the unit square, and about half go to college`() {
         val abilities = Illustration.abilities(count = 1500, seed = 2026)
         assertTrue(abilities.all { (w, m) -> w in 0f..1f && m in 0f..1f })

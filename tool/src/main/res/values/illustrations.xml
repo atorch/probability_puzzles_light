@@ -15,4 +15,7 @@
     <!-- Next to the rows and under the columns of the 2-by-2 table of two voters' votes: %s is
          the voter's number, 3 or 4. -->
     <string name="illustration_voter">voter %s</string>
+    <!-- The axes of the scatter plot of simulated people. -->
+    <string name="illustration_writing_ability">writing ability</string>
+    <string name="illustration_math_ability">math ability</string>
 </resources>

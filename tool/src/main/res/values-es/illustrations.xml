@@ -7,4 +7,6 @@
     <string name="illustration_host">anfitriona</string>
     <string name="illustration_you">tú</string>
     <string name="illustration_voter">votante %s</string>
+    <string name="illustration_writing_ability">escritura</string>
+    <string name="illustration_math_ability">matemáticas</string>
 </resources>
