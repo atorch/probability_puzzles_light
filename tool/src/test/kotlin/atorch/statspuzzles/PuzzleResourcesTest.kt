@@ -11,7 +11,8 @@ import org.w3c.dom.NodeList
 
 /**
  * Checks the puzzles in src/main/res/values/puzzles.xml, the UI's messages in messages.xml, and
- * their translations, which tool/scripts/import_puzzles.py imports from probability_puzzles.
+ * their translations, which tool/scripts/import_puzzles.py imports from probability_puzzles. And
+ * the words in the illustrations, in illustrations.xml.
  */
 class PuzzleResourcesTest {
 
@@ -33,9 +34,11 @@ class PuzzleResourcesTest {
     private fun NodeList.elements(): List<Element> =
         (0 until length).map { item(it) }.filterIsInstance<Element>()
 
-    /** Both files in [directory], read into one map. */
+    /** The files in [directory], read into one map. */
     private fun readDirectory(directory: File) =
-        read(File(directory, "puzzles.xml")) + read(File(directory, "messages.xml"))
+        read(File(directory, "puzzles.xml")) +
+            read(File(directory, "messages.xml")) +
+            read(File(directory, "illustrations.xml"))
 
     private val default = readDirectory(File(res, "values"))
 
@@ -57,9 +60,9 @@ class PuzzleResourcesTest {
     }
 
     @Test
-    fun `every translation has all of the text, and no answers`() {
+    fun `every translation has all of the text, and no answers or image names`() {
         assertTrue(translations.isNotEmpty(), "No translations in ${res.absolutePath}")
-        val expected = default.filterKeys { !it.startsWith("answers_") }.mapValues { it.value.size }
+        val expected = default.filterKeys { !it.isUntranslated() }.mapValues { it.value.size }
         for ((directory, translation) in translations) {
             val actual = translation.mapValues { it.value.size }
             val differences =
@@ -73,7 +76,8 @@ class PuzzleResourcesTest {
     @Test
     fun `no text is empty`() {
         for ((directory, resources) in translations + ("values" to default)) {
-            for ((name, items) in resources) {
+            // A puzzle without an image has an empty name.
+            for ((name, items) in resources.filterKeys { !it.startsWith("images_") }) {
                 items.forEachIndexed { index, item ->
                     assertTrue(item.isNotEmpty(), "$name[$index] in $directory is empty")
                 }
@@ -113,6 +117,46 @@ class PuzzleResourcesTest {
     }
 
     @Test
+    fun `every image is redrawn or left out, on purpose`() {
+        val images = LEVELS.flatMap { default.getValue("images_$it") }.filter { it.isNotEmpty() }
+        val redrawn = Illustration.entries.map { it.imageName }
+        val leftOut = Illustration.LEFT_OUT.keys
+        val neither = images.toSet() - redrawn.toSet() - leftOut
+        assertTrue(neither.isEmpty(), "Neither redrawn nor in Illustration.LEFT_OUT: $neither")
+        assertEquals(emptySet(), redrawn.toSet() intersect leftOut, "Both redrawn and left out")
+        assertEquals(emptySet(), (redrawn + leftOut).toSet() - images.toSet(), "Not in images_*")
+        for (level in LEVELS) {
+            val count = default.getValue("images_$level").size
+            assertTrue(count <= default.getValue("puzzles_$level").size, "images_$level: $count")
+        }
+    }
+
+    @Test
+    fun `no puzzle or hint refers to a picture that isn't drawn`() {
+        // Like "the graph below", "the figure shows" or "the table at the bottom of the puzzle".
+        val mentions =
+            listOf("the figure", "images?", "illustrat\\w*", "diagram", "graph", "picture below")
+        val picture =
+            Regex(
+                """\b(${mentions.joinToString("|")}|bottom of the puzzle)\b""",
+                RegexOption.IGNORE_CASE,
+            )
+        val redrawn = Illustration.entries.map { it.imageName }.toSet()
+        for (level in LEVELS) {
+            val images = default.getValue("images_$level")
+            for (name in listOf("puzzles_$level", "hints_$level")) {
+                default.getValue(name).forEachIndexed { index, text ->
+                    val mention = picture.find(text)?.value
+                    assertTrue(
+                        mention == null || images.getOrNull(index) in redrawn,
+                        "$name[$index] mentions a picture (\"$mention\"), but none is drawn",
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun `no message mentions a share button, which a tool doesn't have`() {
         // What each language calls it, as in import_puzzles.py's SHARE_BUTTON.
         val shareButton =
@@ -143,5 +187,8 @@ class PuzzleResourcesTest {
 
     private companion object {
         val LEVELS = listOf("intro", "0", "1", "2")
+
+        /** Answers and image names are the same in every language, so only in values/. */
+        fun String.isUntranslated() = startsWith("answers_") || startsWith("images_")
     }
 }
