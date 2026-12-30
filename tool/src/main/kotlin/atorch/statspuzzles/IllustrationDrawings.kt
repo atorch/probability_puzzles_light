@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -83,10 +85,17 @@ fun PuzzleIllustration(illustration: Illustration, modifier: Modifier = Modifier
             // As a string, so that it's the digit the puzzle uses, even in Arabic.
             voter3 = stringResource(R.string.illustration_voter, "3"),
             voter4 = stringResource(R.string.illustration_voter, "4"),
+            writingAbility = stringResource(R.string.illustration_writing_ability),
+            mathAbility = stringResource(R.string.illustration_math_ability),
         )
     val (widthFraction, aspectRatio) = layout(illustration)
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxWidth(widthFraction).aspectRatio(aspectRatio)) {
+        Canvas(
+            modifier =
+                Modifier.fillMaxWidth(widthFraction)
+                    .aspectRatio(aspectRatio)
+                    .describedBy(description(illustration, words))
+        ) {
             when (illustration) {
                 Illustration.TWO_GIRLS -> girls(ink, words, children = 2, top = 0.55f)
                 Illustration.ONE_GIRL_OUT_OF_THREE -> girls(ink, words, children = 3, top = 0.4f)
@@ -98,7 +107,7 @@ fun PuzzleIllustration(illustration: Illustration, modifier: Modifier = Modifier
                 Illustration.SEVEN_LINES -> sevenLines(ink)
                 Illustration.DOMINOS -> dominos(ink)
                 Illustration.CIRCLE_AND_TRIANGLE -> circleAndTriangle(ink)
-                Illustration.CONDITIONAL_CORRELATION -> conditionalCorrelation(ink)
+                Illustration.CONDITIONAL_CORRELATION -> conditionalCorrelation(ink, words)
                 Illustration.VOTE_COUNTING_EASY -> voteCounting(ink, forC = 7, forT = 3)
                 Illustration.MOUSE_GRID -> mouseGrid(ink, trap = false)
                 Illustration.MOUSE_GRID_WITH_TRAP -> mouseGrid(ink, trap = true)
@@ -111,6 +120,21 @@ fun PuzzleIllustration(illustration: Illustration, modifier: Modifier = Modifier
         }
     }
 }
+
+/**
+ * What a screen reader says for [illustration], if it shows something that the puzzle needs and
+ * its text doesn't say. That's only the numbers on the dice.
+ */
+private fun description(illustration: Illustration, words: Words): String? =
+    if (illustration != Illustration.INTRANSITIVE_DICE) null
+    else {
+        INTRANSITIVE_DICE.zip(words.dice).joinToString("; ") { (faces, color) ->
+            "$color: ${faces.joinToString()}"
+        }
+    }
+
+private fun Modifier.describedBy(description: String?) =
+    if (description == null) this else semantics { contentDescription = description }
 
 /** How much of the width [illustration] takes, and its width / height. */
 private fun layout(illustration: Illustration): Pair<Float, Float> =
@@ -125,7 +149,7 @@ private fun layout(illustration: Illustration): Pair<Float, Float> =
         Illustration.SEVEN_LINES -> 0.85f to 1.2f
         Illustration.DOMINOS -> 1f to 4.6f
         Illustration.CIRCLE_AND_TRIANGLE -> 0.55f to 1f
-        Illustration.CONDITIONAL_CORRELATION -> 0.75f to 1.05f
+        Illustration.CONDITIONAL_CORRELATION -> 0.85f to 1.05f
         Illustration.MOUSE_GRID,
         Illustration.MOUSE_GRID_WITH_TRAP -> 1f to 9f / 5.2f
         Illustration.PARTICLE -> 0.65f to 1f
@@ -146,7 +170,12 @@ private class Words(
     val you: String,
     val voter3: String,
     val voter4: String,
-)
+    val writingAbility: String,
+    val mathAbility: String,
+) {
+    /** What the puzzle calls each of [INTRANSITIVE_DICE]. */
+    val dice = listOf(red, green, blue)
+}
 
 /** Colors, line widths and text, scaled to the screen like the SDK's own. */
 private class Ink(
@@ -326,13 +355,16 @@ private fun DrawScope.girls(ink: Ink, words: Words, children: Int, top: Float) {
     axes(ink, plot, xTicks = (0..children).toList(), yTicks = yTicks)
     val halfWidth = (plot.x(1) - plot.x(0)) * if (children > 3) 0.3f else 0.22f
     for (girls in 0..children) {
-        val height = plot.y(0) - plot.y(Illustration.girlsProbability(girls, children))
-        drawRect(
-            ink.content,
-            topLeft = Offset(plot.x(girls) - halfWidth, plot.y(0) - height),
-            size = Size(halfWidth * 2, height),
-            style = Stroke(ink.line, join = StrokeJoin.Round),
-        )
+        val top = plot.y(Illustration.girlsProbability(girls, children))
+        val bar = Rect(plot.x(girls) - halfWidth, top, plot.x(girls) + halfWidth, plot.y(0))
+        // The outline goes inside the bar, so that the bar is as high as its probability. One
+        // that's too short to have an inside, like 0 girls out of 8, is filled.
+        if (bar.height > ink.line * 2) {
+            val outline = bar.deflate(ink.line / 2)
+            drawRect(ink.content, outline.topLeft, outline.size, style = Stroke(ink.line))
+        } else {
+            drawRect(ink.content, bar.topLeft, bar.size)
+        }
     }
     text(ink, words.numberOfGirls, Offset(area.center.x, size.height), alignY = 1f)
 }
@@ -351,22 +383,21 @@ private fun DrawScope.roll7(ink: Ink) {
 }
 
 /**
+ * The numbers on the front, top and right faces of the red, green and blue dice. The faces that
+ * are hidden are the same.
+ */
+internal val INTRANSITIVE_DICE = listOf(listOf(9, 2, 4), listOf(8, 1, 6), listOf(7, 3, 5))
+
+/**
  * Three dice, seen from above and to the right, with the numbers on their faces. The Android
  * app's are red, green and blue, and the puzzle calls them that, so those words are under them.
  */
 private fun DrawScope.intransitiveDice(ink: Ink, words: Words) {
-    // The numbers on each die's front, top and right faces. Its hidden faces are the same.
-    val dice =
-        listOf(
-            listOf(9, 2, 4) to words.red,
-            listOf(8, 1, 6) to words.green,
-            listOf(7, 3, 5) to words.blue,
-        )
     val slot = size.width / 3
     val side = minOf(slot * 0.6f, (size.height - ink.labelHeight * 1.3f - ink.line * 2) / 1.32f)
     val depth = side * 0.32f
     val back = Offset(depth, -depth)
-    dice.forEachIndexed { index, (faces, color) ->
+    INTRANSITIVE_DICE.zip(words.dice).forEachIndexed { index, (faces, color) ->
         val (front, top, right) = faces
         val left = slot * index + (slot - side - depth) / 2
         val face = Rect(left, depth + ink.line, left + side, depth + ink.line + side)
@@ -557,15 +588,21 @@ private fun DrawScope.circleAndTriangle(ink: Ink) {
 }
 
 /** Simulated people's writing and math abilities: the ones who go to college are brighter. */
-private fun DrawScope.conditionalCorrelation(ink: Ink) {
+private fun DrawScope.conditionalCorrelation(ink: Ink, words: Words) {
     val ticks = listOf(0f, 0.5f, 1f)
-    val plot = Plot(square(chartArea(ink, ticks.map { it.label() })), 0f, 1f, 0f, 1f)
+    val area = chartArea(ink, ticks.map { it.label() }, title = true)
+    // Leaving room on the left for the vertical axis's title, which reads upward.
+    val plot =
+        Plot(square(area.copy(left = area.left + ink.labelHeight + ink.gap)), 0f, 1f, 0f, 1f)
     axes(ink, plot, ticks, ticks)
     val radius = ink.thin * 1.5f
     val others = ink.faint.copy(alpha = 0.45f)
     for ((writing, math) in ABILITIES) {
         drawCircle(if (writing + math > 1) ink.content else others, radius, plot.at(writing, math))
     }
+    text(ink, words.writingAbility, Offset(plot.area.center.x, size.height), alignY = 1f)
+    val mathTitle = Offset(ink.labelHeight / 2, plot.area.center.y)
+    rotate(-90f, pivot = mathTitle) { text(ink, words.mathAbility, mathTitle) }
 }
 
 private val ABILITIES = Illustration.abilities(count = 1500, seed = 2026)
@@ -697,10 +734,17 @@ private fun DrawScope.table(ink: Ink, words: Words) {
     for (seat in 0 until 10) drawCircle(ink.content, dot, at(seat))
     // The names are inside the circle, reading toward its center.
     val names = mapOf(0 to words.host, 1 to "A", 2 to "B", 3 to "C", 4 to "D", 9 to words.you)
+    var hostLeft = 0f
     for ((seat, name) in names) {
         val outward = at(seat, 1f) - center
+        val align = Offset((1 + outward.x) / 2, (1 + outward.y) / 2)
         val anchor = at(seat, radius - dot * 2.5f)
-        text(ink, name, anchor, alignX = (1 + outward.x) / 2, alignY = (1 + outward.y) / 2)
+        val left = anchor.x - ink.width(name) * align.x
+        if (seat == 0) hostLeft = left
+        // A long word for the host, like the German "Gastgeberin", would run into yours, which is
+        // beside it: so yours moves over.
+        val overlap = if (seat == 9) left + ink.width(name) + ink.gap * 2 - hostLeft else 0f
+        text(ink, name, anchor - Offset(overlap.coerceAtLeast(0f), 0f), align.x, align.y)
     }
     fun pass(from: Int, to: Int, out: Float) {
         val gap = (dot * 2.5f / radius) * 180 / PI * sign(degrees(to) - degrees(from))
