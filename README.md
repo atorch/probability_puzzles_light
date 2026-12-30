@@ -134,7 +134,7 @@ apksigner sign --ks ~/probability-puzzles.jks --out tool/build/probability-puzzl
     tool/build/outputs/apk/release/tool-release.apk
 ```
 
-And write the key's fingerprint to a file, for the phone to trust:
+And in the same terminal, write the key's fingerprint to a file, for the phone to trust:
 
 ```bash
 apksigner verify --print-certs tool/build/probability-puzzles.apk \
